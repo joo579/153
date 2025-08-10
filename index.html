@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Finance App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #242c37;
+            --surface-color: #2e3948;
+            --primary-color: #00f6ff;
+            --secondary-color: #1de6c4;
+            --text-color: #f5f5f5;
+            --text-secondary-color: #aeb9c9;
+            --danger-color: #ff6b6b;
+            --shadow-light: rgba(43, 53, 68, 0.5);
+            --shadow-dark: rgba(22, 27, 34, 0.5);
+            --gradient: linear-gradient(135deg, #00f6ff, #1de6c4);
+            --font-main: 'Poppins', sans-serif;
+        }
+
+        /* --- BASE & LAYOUT --- */
+        html { box-sizing: border-box; }
+        *, *:before, *:after { box-sizing: inherit; }
+        body {
+            background-color: var(--bg-color); color: var(--text-color); font-family: var(--font-main);
+            margin: 0; display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+        }
+        .app-container {
+            width: 100%; max-width: 420px; height: 100vh; max-height: 850px;
+            background-color: var(--bg-color); display: flex; flex-direction: column;
+            border-radius: 20px; box-shadow: 0 10px 40px var(--shadow-dark);
+            overflow: hidden; position: relative;
+        }
+
+        /* --- HEADER --- */
+        #pageTitle {
+            background-color: var(--surface-color); color: var(--text-color); padding: 15px 20px;
+            display: flex; align-items: center; box-shadow: 0 5px 15px var(--shadow-dark);
+            z-index: 10; flex-shrink: 0;
+        }
+        .back-arrow, .home-icon {
+            background: none; border: none; color: var(--text-secondary-color); cursor: pointer;
+            padding: 5px; user-select: none;
+        }
+        .back-arrow.hidden, .home-icon.hidden { visibility: hidden; }
+        .back-arrow svg, .home-icon svg { width: 28px; height: 28px; fill: currentColor; }
+        #titleText { flex-grow: 1; text-align: center; }
+        #titleCategory { font-size: 1.3em; font-weight: 600; }
+        #titleMonthYear { font-size: 0.9em; color: var(--text-secondary-color); }
+
+        /* --- MAIN CONTENT & PAGES --- */
+        .app-content { flex-grow: 1; overflow-y: auto; padding: 20px; }
+        .section { display: none; }
+        .section.active { display: block; animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* --- BOTTOM NAVIGATION --- */
+        .bottom-nav {
+            display: flex; justify-content: space-around; align-items: center;
+            padding: 5px 0; background-color: var(--surface-color);
+            flex-shrink: 0; box-shadow: 0 -5px 20px var(--shadow-dark);
+        }
+        .bottom-nav > div {
+            background: none; border: none; color: var(--text-secondary-color);
+            cursor: pointer; padding: 10px; transition: color 0.2s ease;
+            display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.7em;
+            flex: 1;
+        }
+        .bottom-nav > div:hover { color: var(--primary-color); }
+        .bottom-nav svg { width: 28px; height: 28px; fill: currentColor; }
+        
+        /* --- CARDS --- */
+        .card {
+            background-color: var(--surface-color); padding: 20px; border-radius: 20px;
+            box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+            margin-bottom: 15px; cursor: pointer; transition: transform 0.2s ease;
+            display: flex; align-items: center;
+        }
+        .card:active { transform: scale(0.98); }
+        .icon { font-size: 2rem; margin-right: 15px; color: var(--primary-color); }
+        .card-content { flex: 1; }
+        .label { font-weight: 500; font-size: 1.1em; color: var(--text-color); }
+        .amount { color: var(--text-secondary-color); font-weight: 600; font-size: 1rem; }
+
+        /* --- BUTTONS --- */
+        .button {
+            background: var(--gradient); color: var(--bg-color); width: 100%; margin-top: 15px;
+            border: none; font-size: 1.2em; font-weight: 600; padding: 15px;
+            border-radius: 15px; cursor: pointer; box-shadow: 3px 3px 8px var(--shadow-dark);
+            text-align: center; user-select: none;
+        }
+        
+        /* --- LISTS & DETAILS (replaces .category-line, .global-epargne... etc) --- */
+        .category-line, 
+        .initial-amount, .epargne-deborah-amount, .paye-avec-epargne-deborah-amount,
+        .epargne-jordan-amount, .paye-avec-epargne-jordan-amount,
+        .epargne-commun-amount, .paye-avec-epargne-commun-amount {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px; border-radius: 15px; margin-bottom: 10px;
+            background-color: var(--surface-color);
+            box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+            transition: background-color 0.2s ease;
+        }
+        .category-line.clickable, .epargne-deborah-amount, .paye-avec-epargne-deborah-amount,
+        .epargne-jordan-amount, .paye-avec-epargne-jordan-amount,
+        .epargne-commun-amount, .paye-avec-epargne-commun-amount {
+             cursor: pointer;
+        }
+        .category-line.clickable:hover, .epargne-deborah-amount:hover, .paye-avec-epargne-deborah-amount:hover,
+        .epargne-jordan-amount:hover, .paye-avec-epargne-jordan-amount:hover,
+        .epargne-commun-amount:hover, .paye-avec-epargne-commun-amount:hover {
+            background-color: rgba(0, 246, 255, 0.1);
+        }
+        .category-name { font-weight: 500; font-size: 0.95em; color: var(--text-color); }
+        .amount-rentree { color: var(--secondary-color); font-weight: 600; }
+        .amount-epargne { color: var(--primary-color); font-weight: 600; }
+        .amount-other { color: var(--danger-color); font-weight: 600; }
+
+        /* --- TITLES & HEADERS --- */
+        h2, h3 { font-weight: 600; text-align: center; color: var(--text-color); }
+        h2 { font-size: 1.8em; margin: 0 0 20px 0; }
+        h3 { font-size: 1.2em; margin-bottom: 15px; margin-top: 25px; color: var(--primary-color);}
+
+        /* --- MOIS PAGE --- */
+        #yearSelect, #recapYearSelect { margin-bottom: 20px; }
+        .months-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .month-btn {
+            background-color: var(--surface-color); border: none; color: var(--text-color);
+            font-size: 1.1em; font-family: var(--font-main); font-weight: 500;
+            padding: 20px 10px; border-radius: 15px; cursor: pointer;
+            box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+            transition: all 0.1s ease; user-select: none; text-align: center;
+        }
+        .month-btn:active { box-shadow: inset 5px 5px 10px var(--shadow-dark), inset -5px -5px 10px var(--shadow-light); transform: scale(0.98); }
+        .month-has-data { color: var(--primary-color); font-weight: 700; }
+        .month-current { border: 2px solid var(--primary-color); }
+
+        /* --- GLOBAL EPARGNE & DETAILS --- */
+        .total-amount {
+            background: var(--surface-color); border-radius: 15px; padding: 1rem;
+            box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+            font-size: 1.1rem; text-align: center; margin-bottom: 15px; font-weight: bold;
+        }
+        
+        /* --- TRANSACTION TABLE --- */
+        .transaction-table {
+            width: 100%; border-collapse: collapse; margin-top: 1rem;
+            background: var(--surface-color); border-radius: 15px; overflow: hidden;
+            box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+        }
+        .transaction-table th, .transaction-table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--bg-color); }
+        .transaction-table th { background-color: var(--bg-color); color: var(--primary-color); font-weight: 600; }
+        .transaction-table tr:last-child td { border-bottom: none; }
+        .transaction-table td { font-size: 0.9em; color: var(--text-secondary-color); }
+        .transaction-table td:nth-child(2) { color: var(--text-color); }
+        .amount-cell { display: flex; justify-content: space-between; align-items: center; }
+        .delete-btn {
+            width: 28px; height: 28px; background: var(--danger-color); color: var(--bg-color);
+            border: none; border-radius: 8px; display: flex; align-items: center;
+            justify-content: center; cursor: pointer; font-size: 1rem; margin-left: 10px;
+        }
+
+        /* --- MODALS (replaces .form-popup-overlay) --- */
+        .form-popup-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6); display: none;
+            justify-content: center; align-items: flex-end; z-index: 1000;
+            opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .form-popup-overlay.visible { display: flex; opacity: 1; visibility: visible; }
+        .form-popup {
+            background-color: var(--surface-color); padding: 20px;
+            width: 100%; max-width: 420px; border-radius: 20px 20px 0 0;
+            box-shadow: 0 -5px 20px var(--shadow-dark); transform: translateY(100%);
+            transition: transform 0.3s ease-out; max-height: 90vh; overflow-y: auto;
+        }
+        .form-popup-overlay.visible .form-popup { transform: translateY(0); }
+        .form-popup h2 { text-align: center; margin-top: 0; }
+        
+        /* --- FORMS & INPUTS --- */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.9em; color: var(--text-secondary-color); margin-bottom: 8px; }
+        input, select, textarea {
+            width: 100%; background-color: var(--bg-color); border: none; color: var(--text-color);
+            padding: 12px; border-radius: 10px; font-size: 1em; appearance: none;
+            box-shadow: inset 2px 2px 5px var(--shadow-dark); font-family: var(--font-main); box-sizing: border-box;
+            margin: 0;
+        }
+        label + input, label + select, label + textarea { margin-top: 8px; }
+        .form-popup label { margin-bottom: 8px; display: block; }
+        .form-popup > div, .form-popup > label { margin-bottom: 15px; }
+
+        select { background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23aeb9c9%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.4-5.4-12.8z%22%2F%3E%3C%2Fsvg%3E');
+            background-repeat: no-repeat; background-position: right 1rem center; background-size: .65em auto; padding-right: 2.5rem;
+        }
+        textarea { resize: vertical; min-height: 80px; }
+        .date-controls-container { display: flex; align-items: center; gap: 10px; }
+        #dateInput { flex-grow: 1; }
+        .popup-btn-group { display: flex; flex-direction: column; gap: 8px; }
+        .next-month-btn {
+            background: var(--secondary-color); color: var(--bg-color); font-size: 0.9em; padding: 12px;
+            border-radius: 10px; cursor: pointer; text-align: center; border:none;
+        }
+
+        /* --- PARAMETRES PAGE --- */
+        ul.reason-list { list-style: none; padding: 0; }
+        .reason-item {
+            display: flex; align-items: center; justify-content: space-between;
+            background-color: var(--bg-color); padding: 12px; border-radius: 10px;
+            margin-bottom: 8px;
+        }
+        #parametres .button { font-size: 1em; margin-bottom: 20px; }
+
+        /* --- KEYPAD --- */
+        #numericKeyboardPopup .form-popup { max-width: 320px; }
+        #numericDisplay {
+            flex-grow: 1; color: var(--text-color); font-size: 2em; text-align: right;
+            padding: 10px; font-weight: 600; min-height: 50px; overflow-x: auto;
+            background-color: var(--bg-color); border-radius: 10px;
+            box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light); margin-bottom: 20px;
+        }
+        .numeric-keyboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .numeric-key {
+            background-color: var(--surface-color); border: none; color: var(--text-color); font-size: 1.5em;
+            font-family: var(--font-main); font-weight: 500; height: 60px; border-radius: 15px;
+            cursor: pointer; box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+            transition: all 0.1s ease; user-select: none;
+        }
+        .numeric-key:active { box-shadow: inset 5px 5px 10px var(--shadow-dark), inset -5px -5px 10px var(--shadow-light); transform: scale(0.98); }
+        .keypad-confirm-bar { display: flex; gap: 15px; margin-top: 15px; }
+        #keyboardCloseBtn { background-color: var(--danger-color); color: var(--bg-color); flex: 1; }
+        #keyboardOkBtn { background: var(--gradient); color: var(--bg-color); flex: 1; }
+        
+        /* --- HELPERS & TOAST --- */
+        .hidden { display: none; }
+        .logo-wrapper { text-align: center; padding: 1rem 0; margin-top: 1rem; }
+        .logo-wrapper img { width: 45%; max-width: 180px; height: auto; filter: brightness(0) invert(1) opacity(0.8); }
+        .close-btn {
+            position: absolute; top: 15px; right: 20px; font-size: 1.5em;
+            color: var(--text-secondary-color); cursor: pointer;
+        }
+        #toastNotification {
+            visibility: hidden; min-width: 250px; background-color: var(--surface-color); color: var(--text-color);
+            text-align: center; border-radius: 10px; padding: 16px; position: fixed;
+            z-index: 10001; left: 50%; transform: translateX(-50%); bottom: 30px;
+            opacity: 0; box-shadow: 0 5px 15px var(--shadow-dark);
+            transition: visibility 0s 0.5s, opacity 0.5s, bottom 0.5s;
+        }
+        #toastNotification.show {
+            visibility: visible; opacity: 1; bottom: 80px;
+            transition: visibility 0s, opacity 0.5s, bottom 0.5s;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header id="pageTitle">
+        <span id="backArrow" class="back-arrow hidden" onclick="goBack()">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </span>
+        <div id="titleText">
+            <div id="titleCategory">Accueil</div>
+            <div id="titleMonthYear"></div>
+        </div>
+        <span id="homeIcon" class="home-icon hidden" onclick="showPage('accueil', 'Accueil')">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        </span>
+    </header>
+
+    <main class="app-content">
+        <!-- All original pages go here -->
+        <div id="accueil" class="section">
+            <div class="card" onclick="openCurrentMonthDetail()">
+                <div class="icon">💳</div>
+                <div class="card-content">
+                <div class="label">Courant</div>
+                <div class="amount" id="balanceCourant">0€</div>
+                </div>
+            </div>
+            <div class="card" onclick="showPage('globalEpargneDeborah', 'Vue globale', ['Épargne Deborah'])">
+                <div class="icon">💰</div>
+                <div class="card-content">
+                <div class="label">Épargne Deborah</div>
+                <div class="amount" id="balanceEpargneDeborah">0€</div>
+                </div>
+            </div>
+            <div class="card" onclick="showPage('globalEpargneJordan', 'Vue globale', ['Épargne Jordan'])">
+                <div class="icon">💰</div>
+                <div class="card-content">
+                <div class="label">Épargne Jordan</div>
+                <div class="amount" id="balanceEpargneJordan">0€</div>
+                </div>
+            </div>
+            <div class="card" onclick="showPage('globalEpargneCommun', 'Vue globale', ['Épargne Commun'])">
+                <div class="icon">💰</div>
+                <div class="card-content">
+                <div class="label">Épargne Commun</div>
+                <div class="amount" id="balanceEpargneCommun">0€</div>
+                </div>
+            </div>
+            <div class="button" onclick="toggleTransactionPopup()">➕ Ajouter une transaction</div>
+            <div class="date-display" id="todayDate"></div>
+        </div>
+
+        <div id="mois" class="section hidden">
+            <select id="yearSelect" onchange="renderMonths()"></select>
+            <div class="months-grid" id="monthsGrid"></div>
+        </div>
+
+        <div id="detailMois" class="section hidden">
+            <div id="monthCategoryList"></div>
+        </div>
+
+        <div id="detailCategorie" class="section hidden">
+            <div id="categoryDetailContent"></div>
+        </div>
+
+        <div id="recapAnnuel" class="section hidden">
+            <select id="recapYearSelect" onchange="renderAnnualRecap()"></select>
+            <div id="recapAnnuelList"></div>
+        </div>
+
+        <div id="recapDetail" class="section hidden">
+            <div id="recapDetailContent"></div>
+        </div>
+
+        <div id="globalEpargneDeborah" class="section hidden">
+            <div id="globalEpargneDeborahContent">
+                <div class="total-amount">
+                Montant total = <span class="amount-epargne" id="globalEpargneDeborahAmount">0€</span>
+                </div>
+                <div class="initial-amount">
+                <span class="category-name">Montant initial</span>
+                <span class="amount-epargne" id="globalEpargneDeborahAmountInitial">0€</span>
+                </div>
+                <div class="epargne-deborah-amount" onclick="showPage('allEpargneDeborahTransactions', 'Épargne Deborah', 'Épargne Deborah')">
+                <span class="category-name">Épargne Deborah</span>
+                <span class="amount-epargne" id="globalEpargneDeborahTransactions">0€</span>
+                </div>
+                <div class="paye-avec-epargne-deborah-amount" onclick="showPage('allPayeAvecEpargneDeborahTransactions', 'Payé avec épargne Deborah', 'Payé avec épargne Deborah')">
+                <span class="category-name">Payé avec épargne Deborah</span>
+                <span class="amount-other" id="globalPayeAvecEpargneDeborahTransactions">0€</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="allEpargneDeborahTransactions" class="section hidden">
+            <div id="allEpargneDeborahTransactionsContent"></div>
+        </div>
+
+        <div id="allPayeAvecEpargneDeborahTransactions" class="section hidden">
+            <div id="allPayeAvecEpargneDeborahTransactionsContent"></div>
+        </div>
+
+        <div id="globalEpargneJordan" class="section hidden">
+            <div id="globalEpargneJordanContent">
+                <div class="total-amount">
+                Montant total = <span class="amount-epargne" id="globalEpargneJordanAmount">0€</span>
+                </div>
+                <div class="initial-amount">
+                <span class="category-name">Montant initial</span>
+                <span class="amount-epargne" id="globalEpargneJordanAmountInitial">0€</span>
+                </div>
+                <div class="epargne-jordan-amount" onclick="showPage('allEpargneJordanTransactions', 'Épargne Jordan', 'Épargne Jordan')">
+                <span class="category-name">Épargne Jordan</span>
+                <span class="amount-epargne" id="globalEpargneJordanTransactions">0€</span>
+                </div>
+                <div class="paye-avec-epargne-jordan-amount" onclick="showPage('allPayeAvecEpargneJordanTransactions', 'Payé avec épargne Jordan', 'Payé avec épargne Jordan')">
+                <span class="category-name">Payé avec épargne Jordan</span>
+                <span class="amount-other" id="globalPayeAvecEpargneJordanTransactions">0€</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="allEpargneJordanTransactions" class="section hidden">
+            <div id="allEpargneJordanTransactionsContent"></div>
+        </div>
+
+        <div id="allPayeAvecEpargneJordanTransactions" class="section hidden">
+            <div id="allPayeAvecEpargneJordanTransactionsContent"></div>
+        </div>
+
+        <div id="globalEpargneCommun" class="section hidden">
+            <div id="globalEpargneCommunContent">
+                <div class="total-amount">
+                Montant total = <span class="amount-epargne" id="globalEpargneCommunAmount">0€</span>
+                </div>
+                <div class="initial-amount">
+                <span class="category-name">Montant initial</span>
+                <span class="amount-epargne" id="globalEpargneCommunAmountInitial">0€</span>
+                </div>
+                <div class="epargne-commun-amount" onclick="showPage('allEpargneCommunTransactions', 'Épargne Commun', 'Épargne Commun')">
+                <span class="category-name">Épargne Commun</span>
+                <span class="amount-epargne" id="globalEpargneCommunTransactions">0€</span>
+                </div>
+                <div class="paye-avec-epargne-commun-amount" onclick="showPage('allPayeAvecEpargneCommunTransactions', 'Payé avec épargne Commun', 'Payé avec épargne Commun')">
+                <span class="category-name">Payé avec épargne Commun</span>
+                <span class="amount-other" id="globalPayeAvecEpargneCommunTransactions">0€</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="allEpargneCommunTransactions" class="section hidden">
+            <div id="allEpargneCommunTransactionsContent"></div>
+        </div>
+
+        <div id="allPayeAvecEpargneCommunTransactions" class="section hidden">
+            <div id="allPayeAvecEpargneCommunTransactionsContent"></div>
+        </div>
+
+        <div id="parametres" class="section hidden">
+            <h2>Paramètres</h2>
+            <h3>Montants initiaux des comptes d'épargne</h3>
+            <label for="initialEpargneJordan">Épargne Jordan</label>
+            <input type="text" id="initialEpargneJordan" placeholder="Montant en €" readonly onclick="toggleNumericKeyboard('initialEpargneJordan')" />
+            <label for="initialEpargneDeborah">Épargne Deborah</label>
+            <input type="text" id="initialEpargneDeborah" placeholder="Montant en €" readonly onclick="toggleNumericKeyboard('initialEpargneDeborah')" />
+            <label for="initialEpargneCommun">Épargne Commun</label>
+            <input type="text" id="initialEpargneCommun" placeholder="Montant en €" readonly onclick="toggleNumericKeyboard('initialEpargneCommun')" />
+            <button class="button" onclick="saveInitialBalances()">Enregistrer les montants initiaux</button>
+
+            <h3>Raisons pour Rentrée</h3>
+            <ul id="reasonListRentree" class="reason-list"></ul>
+            <label for="newReasonRentreeInput">Nouvelle raison :</label>
+            <input type="text" id="newReasonRentreeInput" placeholder="Entrez une raison pour Rentrée" />
+            <button class="button" onclick="addReason('rentree')">Ajouter</button>
+            
+
+            <h3>Raisons pour Dépenses fixes</h3>
+            <ul id="reasonListDepensesFixes" class="reason-list"></ul>
+            <label for="newReasonDepensesFixesInput">Nouvelle raison :</label>
+            <input type="text" id="newReasonDepensesFixesInput" placeholder="Entrez une raison pour Dépenses fixes" />
+            <button class="button" onclick="addReason('depensesFixes')">Ajouter</button>
+        </div>
+    </main>
+
+    <div class="bottom-nav">
+        <div onclick="showPage('accueil', 'Accueil')">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            Accueil
+        </div>
+        <div onclick="showPage('mois', 'Mois')">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z"/></svg>
+            Mois
+        </div>
+        <div onclick="showPage('recapAnnuel', 'Récap. annuel')">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+            Récap
+        </div>
+        <div onclick="showPage('parametres', 'Paramètres')">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/></svg>
+            Paramètres
+        </div>
+    </div>
+</div>
+
+<div id="transactionPopup" class="form-popup-overlay">
+  <div class="form-popup">
+    <div class="close-btn" onclick="toggleTransactionPopup()">✖</div>
+    <h2>Nouvelle Transaction</h2>
+    <label for="dateInput">Date</label>
+    <div class="date-controls-container">
+      <input type="date" id="dateInput" />
+      <div class="popup-btn-group">
+        <button class="next-month-btn" onclick="setSalaireDeborah()">Salaire Deb.</button>
+        <button class="next-month-btn" onclick="transferResteMoisPrecedent()">Reste mois préc.</button>
+      </div>
+    </div>
+    
+    <div>
+      <label for="categoryInput">Catégorie</label>
+      <select id="categoryInput" onchange="updateReasonField()">
+        <option value="Rentrée">Rentrée</option>
+        <option value="Épargne Deborah">Épargne Deborah</option>
+        <option value="Épargne Jordan">Épargne Jordan</option>
+        <option value="Épargne Commun">Épargne Commun</option>
+        <option value="Dépenses fixes">Dépenses fixes</option>
+        <option value="Courses">Courses</option>
+        <option value="Extra">Extra</option>
+        <option value="Cadeau">Cadeau</option>
+        <option value="Payé avec épargne Jordan">Payé avec épargne Jordan</option>
+        <option value="Payé avec épargne Deborah">Payé avec épargne Deborah</option>
+        <option value="Payé avec épargne Commun">Payé avec épargne Commun</option>
+      </select>
+    </div>
+    <label for="reasonInput">Raison</label>
+    <div id="reasonContainer">
+      <textarea id="reasonInput" placeholder="Pourquoi ?"></textarea>
+    </div>
+    <label for="amountInput">Montant</label>
+    <input type="text" id="amountInput" placeholder="0" readonly onclick="toggleNumericKeyboard('amountInput')" />
+    <div class="button" onclick="saveTransaction()">✅ Enregistrer</div>
+  </div>
+</div>
+
+<div id="numericKeyboardPopup" class="form-popup-overlay">
+  <div class="form-popup">
+    <div id="numericDisplay">0</div>
+    <div class="numeric-keyboard">
+      <button class="numeric-key" onclick="addToDisplay('1')">1</button>
+      <button class="numeric-key" onclick="addToDisplay('2')">2</button>
+      <button class="numeric-key" onclick="addToDisplay('3')">3</button>
+      <button class="numeric-key" onclick="addToDisplay('4')">4</button>
+      <button class="numeric-key" onclick="addToDisplay('5')">5</button>
+      <button class="numeric-key" onclick="addToDisplay('6')">6</button>
+      <button class="numeric-key" onclick="addToDisplay('7')">7</button>
+      <button class="numeric-key" onclick="addToDisplay('8')">8</button>
+      <button class="numeric-key" onclick="addToDisplay('9')">9</button>
+      <button class="numeric-key" onclick="addToDisplay(',')">,</button>
+      <button class="numeric-key" onclick="addToDisplay('0')">0</button>
+      <button class="numeric-key" onclick="backspace()">C</button>
+    </div>
+    <div class="keypad-confirm-bar">
+      <button id="keyboardCloseBtn" class="numeric-key" onclick="closeNumericKeyboard()">Annuler</button>
+      <button id="keyboardOkBtn" class="numeric-key" onclick="confirmNumericInput()">Ok</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastNotification"></div>
+
+<script>
+// Le code JavaScript complet et fonctionnel
+  let reasonsRentree = ["Salaire Jordan", "Salaire Deborah", "Reste du mois précédent"];
+  let reasonsDepensesFixes = [
+    "Tel. + Internet", "Mutuelle Jordan", "Mutuelle Deborah", "Essence Jordan",
+    "Essence Deborah", "Syndicat Jordan", "Syndicat Deborah", "Assurance vie",
+    "Assurance maison", "Electricité", "Eau", "Prêt maison", "Prêt panneau", "Reste du mois"
+  ];
+
+  let transactionsByMonth = {};
+  let dataByMonth = {};
+  let initialBalances = {
+    "Épargne Jordan": 0,
+    "Épargne Deborah": 0,
+    "Épargne Commun": 0
+  };
+
+  const categories = [
+    "Rentrée", "Épargne Deborah", "Épargne Jordan", "Épargne Commun",
+    "Dépenses fixes", "Courses", "Extra", "Cadeau",
+    "Payé avec épargne Jordan", "Payé avec épargne Deborah", "Payé avec épargne Commun"
+  ];
+
+  let navigationHistory = [];
+
+  const logoHTML = `<div class="logo-wrapper"><img src="https://i.postimg.cc/gLw0LfJD/logo.png" alt="Logo" /></div>`;
+
+  function getMonthNumber(monthName) {
+    const months = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+    return months.indexOf(monthName.toLowerCase()) + 1;
+  }
+
+  function saveData() {
+    localStorage.setItem('transactionsByMonth', JSON.stringify(transactionsByMonth));
+    localStorage.setItem('dataByMonth', JSON.stringify(dataByMonth));
+    localStorage.setItem('reasonsRentree', JSON.stringify(reasonsRentree));
+    localStorage.setItem('reasonsDepensesFixes', JSON.stringify(reasonsDepensesFixes));
+    localStorage.setItem('initialBalances', JSON.stringify(initialBalances));
+  }
+
+  function loadData() {
+    transactionsByMonth = JSON.parse(localStorage.getItem('transactionsByMonth')) || {};
+    dataByMonth = JSON.parse(localStorage.getItem('dataByMonth')) || {};
+    reasonsRentree = JSON.parse(localStorage.getItem('reasonsRentree')) || ["Salaire Jordan", "Salaire Deborah", "Reste du mois précédent"];
+    reasonsDepensesFixes = JSON.parse(localStorage.getItem('reasonsDepensesFixes')) || ["Tel. + Internet", "Mutuelle Jordan", "Mutuelle Deborah", "Essence Jordan", "Essence Deborah", "Syndicat Jordan", "Syndicat Deborah", "Assurance vie", "Assurance maison", "Electricité", "Eau", "Prêt maison", "Prêt panneau", "Reste du mois"];
+    initialBalances = JSON.parse(localStorage.getItem('initialBalances')) || {"Épargne Jordan": 0, "Épargne Deborah": 0, "Épargne Commun": 0};
+  }
+
+  function showTodayDate() {
+    const today = new Date();
+    document.getElementById('todayDate').textContent = today.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+  
+  function renderAnnualRecap() {
+    const container = document.getElementById('recapAnnuelList');
+    container.innerHTML = '';
+    const year = document.getElementById('recapYearSelect').value;
+    const recapCategories = ["Rentrée", "Dépenses fixes", "Courses", "Extra", "Cadeau"];
+    const annualTotals = { "Rentrée": 0, "Dépenses fixes": 0, "Courses": 0, "Extra": 0, "Cadeau": 0 };
+
+    Object.keys(transactionsByMonth).filter(k => k.startsWith(year)).forEach(monthKey => {
+      Object.keys(transactionsByMonth[monthKey]).forEach(category => {
+        if (annualTotals.hasOwnProperty(category)) {
+          transactionsByMonth[monthKey][category].forEach(transaction => {
+            if ((category === 'Rentrée' && transaction.reason === 'Reste du mois précédent') || (category === 'Dépenses fixes' && transaction.reason === 'Reste du mois')) { return; }
+            annualTotals[category] += transaction.amount;
+          });
+        }
+      });
+    });
+
+    recapCategories.forEach(cat => {
+      const amount = annualTotals[cat];
+      const line = document.createElement('div');
+      line.className = 'category-line clickable';
+      line.onclick = () => openRecapDetail(year, cat);
+      let amountClass = (cat === 'Rentrée') ? 'amount-rentree' : 'amount-other';
+      line.innerHTML = `<span class="category-name">${cat}</span><span class="${amountClass}">${amount.toFixed(2)} €</span>`;
+      container.appendChild(line);
+    });
+  }
+  
+  function openRecapDetail(year, category) {
+    showPage('recapDetail', `Détail ${category}`, {year, category});
+    const container = document.getElementById('recapDetailContent');
+    container.innerHTML = '';
+    const reasonTotals = {};
+    
+    Object.keys(transactionsByMonth).filter(k => k.startsWith(year)).forEach(monthKey => {
+      if (transactionsByMonth[monthKey][category]) {
+        transactionsByMonth[monthKey][category].forEach(transaction => {
+          if ((category === 'Rentrée' && transaction.reason === 'Reste du mois précédent') || (category === 'Dépenses fixes' && transaction.reason === 'Reste du mois')) { return; }
+          reasonTotals[transaction.reason] = (reasonTotals[transaction.reason] || 0) + transaction.amount;
+        });
+      }
+    });
+
+    const table = document.createElement('table');
+    table.className = 'transaction-table';
+    table.innerHTML = `<thead><tr><th>Raison</th><th>Montant</th></tr></thead><tbody></tbody>`;
+    const tbody = table.querySelector('tbody');
+    const amountClass = (category === 'Rentrée') ? 'amount-rentree' : 'amount-other';
+
+    if (Object.keys(reasonTotals).length === 0) {
+      tbody.innerHTML = '<tr><td colspan="2" style="text-align: center;">Aucune transaction</td></tr>';
+    } else {
+      for (const reason in reasonTotals) {
+        tbody.innerHTML += `<tr><td>${reason}</td><td class="${amountClass}">${reasonTotals[reason].toFixed(2)} €</td></tr>`;
+      }
+    }
+    container.appendChild(table);
+  }
+
+  function showPage(id, title, extra) {
+    const lastPage = navigationHistory[navigationHistory.length - 1];
+    if (!lastPage || lastPage.id !== id || JSON.stringify(lastPage.extra) !== JSON.stringify(extra)) {
+        navigationHistory.push({ id, title, extra });
+    }
+
+    document.querySelectorAll('.logo-wrapper').forEach(el => el.remove());
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    const page = document.getElementById(id);
+    if (page) page.classList.add('active');
+    
+    document.querySelector('.app-content').scrollTop = 0;
+    
+    const titleEl = document.getElementById('titleCategory');
+    const subtitleEl = document.getElementById('titleMonthYear');
+
+    if (id === 'detailMois') {
+        const [year, monthNum] = extra.monthKey.split('-');
+        const monthName = new Date(year, parseInt(monthNum, 10) - 1).toLocaleString('fr-FR', { month: 'long' });
+        titleEl.textContent = `${monthName.charAt(0).toUpperCase() + monthName.slice(1)}`;
+        subtitleEl.textContent = year;
+    } else if (id === 'detailCategorie') {
+        const [year, monthNum] = extra.monthKey.split('-');
+        const monthName = new Date(year, parseInt(monthNum, 10) - 1).toLocaleString('fr-FR', { month: 'long' });
+        titleEl.textContent = extra.category;
+        subtitleEl.textContent = `${monthName.charAt(0).toUpperCase() + monthName.slice(1)} ${year}`;
+    } else if (id === 'recapDetail') {
+      titleEl.textContent = `Détail ${extra.category}`;
+      subtitleEl.textContent = extra.year; 
+    } else if (id.startsWith('globalEpargne')) {
+      titleEl.textContent = "Vue Globale";
+      subtitleEl.textContent = extra[0];
+    } else if (id.startsWith('all')) {
+      titleEl.textContent = extra;
+      subtitleEl.textContent = 'Toutes les transactions';
+    }
+     else {
+      titleEl.textContent = title;
+      subtitleEl.textContent = '';
+    }
+
+    if (id === 'accueil') {
+      navigationHistory = [{id: 'accueil', title: 'Accueil'}];
+      document.getElementById('backArrow').classList.add('hidden');
+      document.getElementById('homeIcon').classList.add('hidden');
+    } else {
+      document.getElementById('backArrow').classList.remove('hidden');
+      document.getElementById('homeIcon').classList.remove('hidden');
+    }
+
+    // --- DATA LOADING & RENDERING FOR EACH PAGE ---
+    if (id === 'accueil') { loadData(); showTodayDate(); updateBalances(); }
+    if (id === 'mois' || id === 'recapAnnuel') {
+        loadData();
+        const selectId = id === 'mois' ? 'yearSelect' : 'recapYearSelect';
+        const yearSelect = document.getElementById(selectId);
+        const currentYear = new Date().getFullYear();
+        const years = [...new Set(Object.keys(dataByMonth).map(k => k.split('-')[0]))];
+        if (!years.includes(String(currentYear))) years.push(String(currentYear));
+        yearSelect.innerHTML = years.sort((a,b) => b-a).map(y => `<option value="${y}" ${y == currentYear ? 'selected' : ''}>${y}</option>`).join('');
+        id === 'mois' ? renderMonths() : renderAnnualRecap();
+    }
+    if (id === 'parametres') { loadData(); updateReasonLists(); }
+    if (id.startsWith('all')) { loadData(); window[`open${id.charAt(3).toUpperCase() + id.slice(4)}`](); }
+    if (id.startsWith('global')) { loadData(); updateBalances(); }
+
+    if (['accueil', 'mois', 'recapAnnuel'].includes(id)) {
+        page.insertAdjacentHTML('beforeend', logoHTML);
+    }
+  }
+  
+  function openCurrentMonthDetail() {
+    const today = new Date();
+    const monthKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+    openMonthDetail(monthKey);
+  }
+
+  function goBack() {
+    if (navigationHistory.length > 1) {
+      navigationHistory.pop();
+      const prev = navigationHistory.pop();
+      showPage(prev.id, prev.title, prev.extra);
+    }
+  }
+
+  function toggleTransactionPopup() {
+    const popup = document.getElementById('transactionPopup');
+    if (popup.classList.contains('visible')) {
+        popup.classList.remove('visible');
+    } else {
+        resetForm();
+        popup.classList.add('visible');
+    }
+  }
+
+  function resetForm() {
+    document.getElementById('dateInput').valueAsDate = new Date();
+    document.getElementById('categoryInput').selectedIndex = 0;
+    document.getElementById('amountInput').value = '';
+    updateReasonField();
+    if(document.getElementById('reasonInput').tagName === 'TEXTAREA'){
+        document.getElementById('reasonInput').value = '';
+    }
+  }
+
+  function renderMonths() {
+    const year = document.getElementById('yearSelect').value;
+    const grid = document.getElementById('monthsGrid');
+    grid.innerHTML = '';
+    const today = new Date();
+    const currentYear = today.getFullYear().toString();
+    const currentMonth = (today.getMonth() + 1).toString().padStart(2, '0');
+    for (let m = 1; m <= 12; m++) {
+      const monthKey = `${year}-${m.toString().padStart(2, '0')}`;
+      const hasData = dataByMonth[monthKey] && Object.keys(dataByMonth[monthKey]).length > 0;
+      const isCurrent = (year === currentYear && m.toString().padStart(2, '0') === currentMonth);
+      const monthName = new Date(year, m - 1).toLocaleString('fr-FR', { month: 'long' });
+      const btn = document.createElement('div');
+      btn.className = `month-btn ${hasData ? 'month-has-data' : ''} ${isCurrent ? 'month-current' : ''}`;
+      btn.textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+      btn.onclick = () => openMonthDetail(monthKey);
+      grid.appendChild(btn);
+    }
+  }
+
+  function openMonthDetail(monthKey) {
+    showPage('detailMois', 'Détail du Mois', {monthKey});
+    const container = document.getElementById('monthCategoryList');
+    container.innerHTML = '';
+    const monthData = dataByMonth[monthKey] || {};
+    categories.forEach(cat => {
+      if (monthData[cat]) {
+        const amountClass = cat === 'Rentrée' ? 'amount-rentree' : (cat.includes('épargne') ? 'amount-epargne' : 'amount-other');
+        container.innerHTML += `<div class="category-line clickable" onclick="openCategoryDetail('${monthKey}', '${cat}')"><span class="category-name">${cat}</span><span class="${amountClass}">${monthData[cat].toFixed(2)} €</span></div>`;
+      }
+    });
+  }
+
+  function openCategoryDetail(monthKey, category) {
+    showPage('detailCategorie', category, {monthKey, category});
+    const container = document.getElementById('categoryDetailContent');
+    const transactions = [...((transactionsByMonth[monthKey] && transactionsByMonth[monthKey][category]) || [])].sort((a,b) => new Date(b.date) - new Date(a.date));
+    const total = transactions.reduce((sum, t) => sum + t.amount, 0);
+    const amountClass = category === 'Rentrée' ? 'amount-rentree' : (category.includes('épargne') ? 'amount-epargne' : 'amount-other');
+
+    let tableHTML = `<div class="total-amount">Total = <span class="${amountClass}">${total.toFixed(2)}€</span></div>`;
+    if (transactions.length > 0) {
+        tableHTML += `<table class="transaction-table"><thead><tr><th>Date</th><th>Raison</th><th>Montant</th></tr></thead><tbody>`;
+        transactions.forEach(t => {
+            const originalIndex = transactionsByMonth[monthKey][category].findIndex(ot => ot.date === t.date && ot.reason === t.reason && ot.amount === t.amount);
+            tableHTML += `<tr><td>${new Date(t.date).toLocaleDateString('fr-FR')}</td><td>${t.reason}</td><td class="amount-cell">${t.amount.toFixed(2)}€ <button class="delete-btn" onclick="deleteTransaction('${monthKey}','${category}',${originalIndex})">✖</button></td></tr>`;
+        });
+        tableHTML += `</tbody></table>`;
+    }
+    container.innerHTML = tableHTML;
+  }
+  
+  function createAllTransactionsPage(id, category, amountClass) {
+    showPage(id, category, category);
+    const container = document.getElementById(id + 'Content');
+    let allTransactions = [];
+    Object.keys(transactionsByMonth).forEach(monthKey => {
+        if(transactionsByMonth[monthKey][category]) {
+            transactionsByMonth[monthKey][category].forEach((t, index) => {
+                allTransactions.push({...t, monthKey, originalIndex: index});
+            });
+        }
+    });
+    allTransactions.sort((a,b) => new Date(b.date) - new Date(a.date));
+    const total = allTransactions.reduce((sum, t) => sum + t.amount, 0);
+    
+    let tableHTML = `<div class="total-amount">Total = <span class="${amountClass}">${total.toFixed(2)}€</span></div>`;
+    if (allTransactions.length > 0) {
+        tableHTML += `<table class="transaction-table"><thead><tr><th>Date</th><th>Raison</th><th>Montant</th></tr></thead><tbody>`;
+        allTransactions.forEach(t => {
+            tableHTML += `<tr><td>${new Date(t.date).toLocaleDateString('fr-FR')}</td><td>${t.reason}</td><td class="amount-cell">${t.amount.toFixed(2)}€ <button class="delete-btn" onclick="deleteTransaction('${t.monthKey}','${category}',${t.originalIndex})">✖</button></td></tr>`;
+        });
+        tableHTML += `</tbody></table>`;
+    }
+    container.innerHTML = tableHTML;
+  }
+
+  function openAllEpargneDeborahTransactions() { createAllTransactionsPage('allEpargneDeborahTransactions', 'Épargne Deborah', 'amount-epargne'); }
+  function openAllPayeAvecEpargneDeborahTransactions() { createAllTransactionsPage('allPayeAvecEpargneDeborahTransactions', 'Payé avec épargne Deborah', 'amount-other'); }
+  function openAllEpargneJordanTransactions() { createAllTransactionsPage('allEpargneJordanTransactions', 'Épargne Jordan', 'amount-epargne'); }
+  function openAllPayeAvecEpargneJordanTransactions() { createAllTransactionsPage('allPayeAvecEpargneJordanTransactions', 'Payé avec épargne Jordan', 'amount-other'); }
+  function openAllEpargneCommunTransactions() { createAllTransactionsPage('allEpargneCommunTransactions', 'Épargne Commun', 'amount-epargne'); }
+  function openAllPayeAvecEpargneCommunTransactions() { createAllTransactionsPage('allPayeAvecEpargneCommunTransactions', 'Payé avec épargne Commun', 'amount-other'); }
+
+  function deleteTransaction(monthKey, category, index) {
+    if (confirm('Voulez-vous vraiment supprimer cette transaction ?')) {
+      const amount = transactionsByMonth[monthKey][category][index].amount;
+      transactionsByMonth[monthKey][category].splice(index, 1);
+      dataByMonth[monthKey][category] -= amount;
+      
+      if (transactionsByMonth[monthKey][category].length === 0) delete transactionsByMonth[monthKey][category];
+      if (dataByMonth[monthKey][category] < 0.001) delete dataByMonth[monthKey][category];
+      if (Object.keys(transactionsByMonth[monthKey]).length === 0) delete transactionsByMonth[monthKey];
+      if (Object.keys(dataByMonth[monthKey]).length === 0) delete dataByMonth[monthKey];
+
+      saveData();
+      updateBalances();
+      
+      const currentPage = navigationHistory[navigationHistory.length-1];
+      goBack();
+      showPage(currentPage.id, currentPage.title, currentPage.extra);
+    }
+  }
+
+  window.onload = function () { loadData(); showPage('accueil', 'Accueil'); };
+
+  let currentInput = '';
+  let currentInputField = '';
+
+  function toggleNumericKeyboard(inputField) {
+    const popup = document.getElementById('numericKeyboardPopup');
+    if (!popup.classList.contains('visible')) {
+        currentInputField = inputField;
+        currentInput = document.getElementById(inputField).value.replace('.', ',') || '0';
+        document.getElementById('numericDisplay').textContent = currentInput;
+        popup.classList.add('visible');
+    }
+  }
+  function closeNumericKeyboard() { document.getElementById('numericKeyboardPopup').classList.remove('visible'); }
+  function addToDisplay(value) {
+    if (currentInput === '0' && value !== ',') currentInput = '';
+    if (value === ',' && currentInput.includes(',')) return;
+    currentInput += value;
+    document.getElementById('numericDisplay').textContent = currentInput;
+  }
+  function backspace() {
+    currentInput = currentInput.slice(0, -1) || '0';
+    document.getElementById('numericDisplay').textContent = currentInput;
+  }
+  function confirmNumericInput() {
+    document.getElementById(currentInputField).value = currentInput.replace(',', '.');
+    closeNumericKeyboard();
+  }
+
+  function setSalaireDeborah() {
+    const dateInput = document.getElementById('dateInput');
+    let date = new Date(dateInput.valueAsDate);
+    date.setMonth(date.getMonth() + 1, 1);
+    dateInput.valueAsDate = date;
+    document.getElementById('categoryInput').value = 'Rentrée';
+    updateReasonField();
+    setTimeout(() => document.getElementById('reasonInput').value = 'Salaire Deborah', 0);
+  }
+
+  function transferResteMoisPrecedent() {
+    const amount = parseFloat(document.getElementById('balanceCourant').textContent.replace('€', '').replace(',', '.'));
+    if (amount <= 0) { showToast("Solde nul ou négatif."); return; }
+    if (confirm(`Transférer le solde de ${amount.toFixed(2)}€ ?`)) {
+      const today = new Date();
+      saveTransactionData(today.toISOString().slice(0,10), 'Dépenses fixes', amount, 'Reste du mois');
+      const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+      saveTransactionData(nextMonth.toISOString().slice(0,10), 'Rentrée', amount, 'Reste du mois précédent');
+      saveData();
+      updateBalances();
+      toggleTransactionPopup();
+      showToast('Transfert effectué !');
+    }
+  }
+
+  function updateReasonField() {
+    const category = document.getElementById('categoryInput').value;
+    const container = document.getElementById('reasonContainer');
+    const isSpecial = ['Rentrée', 'Dépenses fixes'].includes(category);
+    container.innerHTML = isSpecial 
+        ? `<select id="reasonInput">${(category === 'Rentrée' ? reasonsRentree : reasonsDepensesFixes).map(r => `<option value="${r}">${r}</option>`).join('')}</select>`
+        : `<textarea id="reasonInput" placeholder="Pourquoi ?"></textarea>`;
+  }
+
+  function addReason(type) {
+    const input = document.getElementById(`newReason${type === 'rentree' ? 'Rentree' : 'DepensesFixes'}Input`);
+    const reason = input.value.trim();
+    const list = type === 'rentree' ? reasonsRentree : reasonsDepensesFixes;
+    if (reason && !list.includes(reason)) {
+      list.push(reason);
+      input.value = '';
+      updateReasonLists();
+      saveData();
+      showToast('Raison ajoutée.');
+    } else {
+        showToast(reason ? 'Cette raison existe déjà.' : 'La raison est vide.');
+    }
+  }
+
+  function deleteReason(type, reason) {
+    if (confirm(`Supprimer la raison "${reason}" ?`)) {
+      let list = type === 'rentree' ? reasonsRentree : reasonsDepensesFixes;
+      const index = list.indexOf(reason);
+      if (index > -1) {
+        list.splice(index, 1);
+        saveData();
+        updateReasonLists();
+        showToast('Raison supprimée.');
+      }
+    }
+  }
+
+  function updateReasonLists() {
+    document.getElementById('reasonListRentree').innerHTML = reasonsRentree.map(r => `<li class="reason-item"><span>${r}</span> <button class="delete-btn" onclick="deleteReason('rentree', '${r}')">✖</button></li>`).join('');
+    document.getElementById('reasonListDepensesFixes').innerHTML = reasonsDepensesFixes.map(r => `<li class="reason-item"><span>${r}</span> <button class="delete-btn" onclick="deleteReason('depensesFixes', '${r}')">✖</button></li>`).join('');
+  }
+  
+  function saveInitialBalances() {
+    initialBalances["Épargne Jordan"] = parseFloat(document.getElementById('initialEpargneJordan').value.replace(',', '.')) || 0;
+    initialBalances["Épargne Deborah"] = parseFloat(document.getElementById('initialEpargneDeborah').value.replace(',', '.')) || 0;
+    initialBalances["Épargne Commun"] = parseFloat(document.getElementById('initialEpargneCommun').value.replace(',', '.')) || 0;
+    saveData();
+    updateBalances();
+    showToast('Montants initiaux enregistrés.');
+  }
+
+  function showToast(message) {
+    const toast = document.getElementById("toastNotification");
+    if(toast.classList.contains("show")) return;
+    toast.textContent = message;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2500);
+  }
+
+  function saveTransaction() {
+    const date = document.getElementById('dateInput').value;
+    const category = document.getElementById('categoryInput').value;
+    const amount = parseFloat(document.getElementById('amountInput').value.replace(',', '.'));
+    const reason = document.getElementById('reasonInput').value;
+
+    if (!date || !category || isNaN(amount) || amount <= 0 || !reason) { showToast('Veuillez remplir tous les champs.'); return; }
+    
+    saveTransactionData(date, category, amount, reason);
+    saveData();
+    updateBalances();
+    toggleTransactionPopup();
+    showToast('Transaction enregistrée !');
+    
+    const currentPage = navigationHistory[navigationHistory.length-1];
+    if(currentPage.id !== 'accueil') {
+        goBack();
+        showPage(currentPage.id, currentPage.title, currentPage.extra);
+    }
+  }
+  
+  function saveTransactionData(date, category, amount, reason) {
+      const monthKey = date.slice(0, 7);
+      if (!transactionsByMonth[monthKey]) transactionsByMonth[monthKey] = {};
+      if (!transactionsByMonth[monthKey][category]) transactionsByMonth[monthKey][category] = [];
+      if (!dataByMonth[monthKey]) dataByMonth[monthKey] = {};
+      transactionsByMonth[monthKey][category].push({ date, reason, amount });
+      dataByMonth[monthKey][category] = (dataByMonth[monthKey][category] || 0) + amount;
+  }
+
+  function updateBalances() {
+    loadData(); // Ensure we have the latest data
+    let balanceCourant = 0;
+    let totalED = initialBalances["Épargne Deborah"], 
+        totalEJ = initialBalances["Épargne Jordan"], 
+        totalEC = initialBalances["Épargne Commun"];
+
+    const today = new Date();
+    const currentMonthKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+    const currentMonthData = dataByMonth[currentMonthKey] || {};
+
+    balanceCourant += currentMonthData["Rentrée"] || 0;
+    ["Dépenses fixes", "Courses", "Extra", "Cadeau", "Épargne Deborah", "Épargne Jordan", "Épargne Commun"]
+      .forEach(cat => balanceCourant -= currentMonthData[cat] || 0);
+
+    Object.keys(dataByMonth).forEach(monthKey => {
+        const monthData = dataByMonth[monthKey];
+        totalED += monthData["Épargne Deborah"] || 0;
+        totalED -= monthData["Payé avec épargne Deborah"] || 0;
+        totalEJ += monthData["Épargne Jordan"] || 0;
+        totalEJ -= monthData["Payé avec épargne Jordan"] || 0;
+        totalEC += monthData["Épargne Commun"] || 0;
+        totalEC -= monthData["Payé avec épargne Commun"] || 0;
+    });
+
+    document.getElementById('balanceCourant').textContent = `${balanceCourant.toFixed(2)}€`;
+    document.getElementById('balanceEpargneDeborah').textContent = `${totalED.toFixed(2)}€`;
+    document.getElementById('balanceEpargneJordan').textContent = `${totalEJ.toFixed(2)}€`;
+    document.getElementById('balanceEpargneCommun').textContent = `${totalEC.toFixed(2)}€`;
+    
+    if(document.getElementById('globalEpargneDeborahAmount')){
+        document.getElementById('globalEpargneDeborahAmount').textContent = `${totalED.toFixed(2)}€`;
+        document.getElementById('globalEpargneJordanAmount').textContent = `${totalEJ.toFixed(2)}€`;
+        document.getElementById('globalEpargneCommunAmount').textContent = `${totalEC.toFixed(2)}€`;
+    }
+  }
+</script>
+</body>
+</html>
